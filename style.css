@@ -136,3 +136,15 @@ h1 {
   z-index: 1000;
   transition: transform 1s ease-in-out, opacity 1s ease-in-out;
 }
+
+/* Responsive for mobile */
+@media (max-width: 600px) {
+  #game-grid {
+    grid-template-columns: repeat(5, 60px);
+    grid-template-rows: repeat(5, 60px);
+    gap: 10px;
+  }
+  .cell { width: 60px; height: 60px; }
+  .cell img { width: 35px; height: 35px; }
+  #wallet, #upgrade-btn, #total, #message { font-size: 16px; padding: 5px 10px; }
+}

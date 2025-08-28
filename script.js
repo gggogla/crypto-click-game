@@ -79,7 +79,8 @@ function resetGame() {
 function createCoin(cell) {
   const coin = document.createElement('div');
   coin.classList.add('coin');
-  coin.style.left = `${Math.random()*60 + 15}px`;
+  const rect = cell.getBoundingClientRect();
+  coin.style.left = `${Math.random()*40 + 20}px`;
   coin.style.top = `35px`;
   cell.appendChild(coin);
   setTimeout(() => coin.remove(), 1000);
@@ -123,39 +124,43 @@ upgradeMenu.querySelectorAll('button[data-upgrade]').forEach(btn => {
 });
 
 // Cell click logic
+function handleClick(e) {
+  const cell = e.currentTarget;
+  if (cell.dataset.clicked) return;
+  sounds.click.play();
+
+  let rewardChance = upgrades.luckBoost ? 0.8 : 0.6;
+  const chance = Math.random();
+
+  if (chance < rewardChance) { // Green reward
+    const crypto = pickCrypto();
+    const img = document.createElement('img');
+    img.src = cryptoImages[crypto.name];
+    img.alt = crypto.name;
+    cell.appendChild(img);
+    cell.style.backgroundColor = 'green';
+    message.textContent = `You got ${crypto.name}! +${crypto.value} LuchiCoin 🎉`;
+    total += 1;
+    totalEl.textContent = `Total Collected: ${total}`;
+    updateWallet(parseInt(wallet) + crypto.value);
+    sounds.reward.play();
+    if (!upgrades.coinMagnet) flyToWallet(cell);
+    else createCoin(cell);
+  } else { // Red burn
+    cell.style.backgroundColor = 'red';
+    body.style.background = 'radial-gradient(circle at top, #500000, #200000)';
+    message.textContent = `Oh no! Burned -500 LuchiCoin 🔥`;
+    if (!upgrades.extraLife) updateWallet(Math.max(0, parseInt(wallet) - 500));
+    sounds.burn.play();
+    setTimeout(() => { resetGame(); }, 600);
+  }
+
+  cell.dataset.clicked = 'true';
+  cell.style.transform = 'scale(1.2)';
+  setTimeout(() => { cell.style.transform = 'scale(1)'; }, 200);
+}
+
 cells.forEach(cell => {
-  cell.addEventListener('click', () => {
-    if (cell.dataset.clicked) return;
-    sounds.click.play();
-
-    let rewardChance = upgrades.luckBoost ? 0.8 : 0.6;
-    const chance = Math.random();
-
-    if (chance < rewardChance) { // Green reward
-      const crypto = pickCrypto();
-      const img = document.createElement('img');
-      img.src = cryptoImages[crypto.name];
-      img.alt = crypto.name;
-      cell.appendChild(img);
-      cell.style.backgroundColor = 'green';
-      message.textContent = `You got ${crypto.name}! +${crypto.value} LuchiCoin 🎉`;
-      total += 1;
-      totalEl.textContent = `Total Collected: ${total}`;
-      updateWallet(parseInt(wallet) + crypto.value);
-      sounds.reward.play();
-      if (!upgrades.coinMagnet) flyToWallet(cell);
-      else createCoin(cell);
-    } else { // Red burn
-      cell.style.backgroundColor = 'red';
-      body.style.background = 'radial-gradient(circle at top, #500000, #200000)';
-      message.textContent = `Oh no! Burned -500 LuchiCoin 🔥`;
-      if (!upgrades.extraLife) updateWallet(Math.max(0, parseInt(wallet) - 500));
-      sounds.burn.play();
-      setTimeout(() => { resetGame(); }, 600);
-    }
-
-    cell.dataset.clicked = 'true';
-    cell.style.transform = 'scale(1.2)';
-    setTimeout(() => { cell.style.transform = 'scale(1)'; }, 200);
-  });
+  cell.addEventListener('click', handleClick);
+  cell.addEventListener('touchstart', handleClick); // touch devices
 });
