@@ -3,62 +3,67 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>LUCHI COIN CLICKER — Hard/Arcade</title>
+  <title>LUCHI COIN CLICKER</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Topbar -->
-  <header class="topbar">
-    <div class="left">
-      <div class="gem">
-        <img src="assets/ada.png" alt="gem">
+
+  <!-- WELCOME SCREEN -->
+  <section id="welcome" class="screen active">
+    <div class="container">
+      <h1 class="logo">LUCHI COIN</h1>
+
+      <div class="card glass">
+        <label for="playerName">მოთამაშის სახელი</label>
+        <input id="playerName" type="text" placeholder="მაგ: Luchi" maxlength="16">
+        <button id="startBtn" class="btn primary">🚀 დასაწყისი</button>
       </div>
-      <div class="balance">
-        <div class="big" id="balance">0</div>
-        <div class="small">Coins</div>
+
+      <div class="leaderboard glass">
+        <h2>🏆 ლიდერბორდი (TOP 10)</h2>
+        <div id="leaderboardList" class="lb-list">იტვირთება...</div>
       </div>
     </div>
+    <footer>© 2025 Luchi • Hard Mode</footer>
+  </section>
 
-    <div class="center">
-      <div class="title">LUCHI COIN</div>
-      <div class="cps"><span id="cps">0</span>/S</div>
-    </div>
-
-    <div class="right">
-      <button id="musicToggle" class="icon-btn" title="Toggle music">♪</button>
-      <button id="fastToggle" class="icon-btn" title="Speed up">⏩</button>
-    </div>
-  </header>
-
-  <!-- Main area with rays + coin -->
-  <main class="play-area">
-    <div class="rays"></div>
-
-    <div class="coin-wrap">
-      <div id="bigCoin" class="big-coin">
-        <div class="coin-front">💰</div>
+  <!-- GAME SCREEN -->
+  <section id="game" class="screen">
+    <header class="topbar">
+      <div class="stat"><span>ქულა</span><strong id="score">0</strong></div>
+      <div class="timer">
+        <div class="time-text">⏳ <span id="time">30</span>s</div>
+        <div class="timebar"><div id="timeFill"></div></div>
       </div>
-      <!-- floating popups appear here -->
+      <button id="exitBtn" class="btn ghost">↩︎ მენიუ</button>
+    </header>
+
+    <main class="stage">
+      <div class="rays"></div>
+
+      <button id="coinBtn" class="coin">
+        <div class="coin-front">
+          <!-- თუ გაქვს coin.png, ჩასვი -->
+          <!-- <img src="assets/coin.png" alt="coin"> -->
+          <span>💰</span>
+        </div>
+      </button>
+
+      <!-- Falling drops container -->
+      <div id="drops" class="drops"></div>
+
+      <!-- floating popup for +value -->
       <div id="popups" class="popups"></div>
-    </div>
-  </main>
+    </main>
+  </section>
 
-  <!-- Bottom upgrades row (scrollable) -->
-  <nav class="upgrades">
-    <div class="upgrades-row" id="upgradesRow">
-      <!-- JSpopulate upgrades -->
-    </div>
-  </nav>
+  <!-- sounds -->
+  <audio id="sClick" src="assets/click.mp3" preload="auto"></audio>
+  <audio id="sReward" src="assets/reward.mp3" preload="auto"></audio>
+  <audio id="sBomb" src="assets/burn.mp3" preload="auto"></audio>
 
-  <!-- confetti container -->
-  <div id="confetti" class="confetti"></div>
-
-  <!-- Sounds -->
-  <audio id="bgMusic" src="assets/reward.mp3" loop></audio>
-  <audio id="clickSound" src="assets/click.mp3"></audio>
-  <audio id="bonusSound" src="assets/reward.mp3"></audio>
-  <audio id="bombSound" src="assets/burn.mp3"></audio>
-
-  <script src="script.js"></script>
+  <!-- Firebase + Game -->
+  <script type="module" src="firebase.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

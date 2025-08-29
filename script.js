@@ -1,201 +1,205 @@
-// =============================================================================
-// LUCHI COIN CLICKER — interactive logic
-// uses assets/ (btc.png, eth.png, doge.png, sol.png, ada.png, click.mp3, reward.mp3, burn.mp3)
-// =============================================================================
+import { db, collection, addDoc, getDocs, query, orderBy, limit } from "./firebase.js";
 
-/* --- DOM --- */
-const balanceEl = document.getElementById('balance');
-const cpsEl = document.getElementById('cps');
-const bigCoin = document.getElementById('bigCoin');
-const popups = document.getElementById('popups');
-const upgradesRow = document.getElementById('upgradesRow');
-const confettiRoot = document.getElementById('confetti');
+/* --- DOM refs --- */
+const scrWelcome = document.getElementById('welcome');
+const scrGame = document.getElementById('game');
 
-const bgMusic = document.getElementById('bgMusic');
-const clickSound = document.getElementById('clickSound');
-const bonusSound = document.getElementById('bonusSound');
-const bombSound = document.getElementById('bombSound');
-const musicToggle = document.getElementById('musicToggle');
-const fastToggle = document.getElementById('fastToggle');
+const startBtn = document.getElementById('startBtn');
+const exitBtn  = document.getElementById('exitBtn');
+const playerNameInput = document.getElementById('playerName');
 
-let balance = 0;
-let cps = 0;           // coins per second from auto upgrades
-let autoClickers = 0;  // number of auto clicker upgrades
-let multiplier = 1;    // global multiplier
-let soundOn = true;
-let fast = false;
+const scoreEl = document.getElementById('score');
+const timeEl  = document.getElementById('time');
+const timeFill = document.getElementById('timeFill');
 
-/* --- crypto pool (random value range to be hard to guess) --- */
-const cryptos = [
-  {img:'btc.png', min:8, max:20},   // rare strong
-  {img:'eth.png', min:5, max:14},
-  {img:'doge.png', min:1, max:6},
-  {img:'sol.png', min:3, max:10},
-  {img:'ada.png', min:1, max:5}
+const coinBtn = document.getElementById('coinBtn');
+const drops   = document.getElementById('drops');
+const popups  = document.getElementById('popups');
+
+const lbList  = document.getElementById('leaderboardList');
+
+/* sounds */
+const sClick  = document.getElementById('sClick');
+const sReward = document.getElementById('sReward');
+const sBomb   = document.getElementById('sBomb');
+
+/* --- game state --- */
+let playerName = "Guest";
+let score = 0;
+let timeLeft = 30;
+let timer = null;
+
+/* --- rare drop table (very rare) --- */
+const dropsTable = [
+  // img, chance (0..1), value, good/bad
+  { img:'btc.png',  chance:0.002, value:+1000, good:true,  label:'+1000' }, // 0.2%
+  { img:'eth.png',  chance:0.005, value:+300,  good:true,  label:'+300'  }, // 0.5%
+  { img:'sol.png',  chance:0.01,  value:+100,  good:true,  label:'+100'  }, // 1.0%
+  { img:'doge.png', chance:0.02,  value:+25,   good:true,  label:'+25'   }, // 2.0%
+  { img:'ada.png',  chance:0.025, value:+10,   good:true,  label:'+10'   }, // 2.5%
+  { img:'bomb',     chance:0.01,  value:-50,   good:false, label:'-50'   }  // 1.0% penalty
 ];
+// cumulative helper
+const totalChance = dropsTable.reduce((a,c)=>a+c.chance,0);
 
-/* helper random */
-function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
-
-/* show popup (image + +value) that floats up and disappears */
-function showPopup(img, value){
-  const el = document.createElement('div');
-  el.className = 'popup ' + (value>=0 ? 'plus' : 'minus');
-  el.innerHTML = `<img src="assets/${img}" alt=""><div class="val">${value>0? '+'+value : value}</div>`;
-  popups.appendChild(el);
-
-  // random horizontal offset so popups don't all overlap
-  el.style.left = (50 + (Math.random()-0.5)*22) + '%';
-
-  // remove after animation
-  setTimeout(()=> el.remove(), 900);
-}
-
-/* confetti burst for big rewards */
-function confettiBurst(count=18){
-  for(let i=0;i<count;i++){
-    const p = document.createElement('div');
-    p.className = 'piece';
-    p.style.left = Math.random()*100 + 'vw';
-    p.style.background = `hsl(${Math.random()*360},70%,50%)`;
-    p.style.width = (6+Math.random()*10)+'px';
-    p.style.height = (8+Math.random()*12)+'px';
-    confettiRoot.appendChild(p);
-    setTimeout(()=> p.remove(), 1400);
-  }
-}
-
-/* coin click handler: spin -> reveal random crypto -> award random value */
-let lastTap = 0;
-bigCoin.addEventListener('click', ()=>{
-  // spin visual
-  bigCoin.classList.add('spin');
-  setTimeout(()=> bigCoin.classList.remove('spin'), 700);
-
-  // sound
-  if(soundOn) { clickSound.currentTime = 0; clickSound.play(); }
-
-  // combo / quick taps could be implemented; simple approach: occasional multiplier
-  const now = Date.now();
-  const quick = (now - lastTap) < 600;
-  lastTap = now;
-
-  // choose random crypto
-  const crypto = cryptos[ Math.floor(Math.random()*cryptos.length) ];
-  // value is randomized each reveal — hard to predict
-  let value = rand(crypto.min, crypto.max);
-
-  // small chance for rare bonus or penalty to keep guessing hard
-  const rareRoll = Math.random();
-  if(rareRoll < 0.03){ // 3% super bonus
-    value = Math.floor(value * (1.8 + Math.random()*1.6)); // big multiplier
-    if(soundOn) bonusSound.play();
-    confettiBurst(28);
-  } else if(rareRoll > 0.97){ // 3% penalty
-    value = -Math.floor(value * (0.6 + Math.random()*1.4));
-    if(soundOn) bombSound.play();
-  } else {
-    // normal, but quick taps sometimes add small extra unpredictability
-    if(quick && Math.random() < 0.25){ value = Math.floor(value * (1 + Math.random()*0.6)); }
-  }
-
-  // apply global multiplier
-  value = Math.floor(value * multiplier);
-
-  // update balance & UI
-  balance += value;
-  if(balance < 0) balance = 0;
-  balanceEl.textContent = balance;
-
-  // popup
-  showPopup(crypto.img, value);
-
-  // big reward visual
-  if(value >= 15) confettiBurst(22);
-
-  // if reward positive small sound
-  if(value > 0 && soundOn) bonusSound.currentTime = 0, bonusSound.play();
-  if(value < 0 && soundOn) bombSound.currentTime = 0, bombSound.play();
-});
-
-/* --- Upgrades definitions (icon text, cost, effect) --- */
-const upgrades = [
-  {id:'clicker', title:'Click Bonus', desc:'+1 per click (permanent)', cost:12, apply:()=>{ multiplier += 0; /* click gives randomness; skip */ }},
-  {id:'auto1', title:'Miner I', desc:'+1 /s', cost:40, apply:()=>{ autoClickers += 1; recalcCPS(); }},
-  {id:'auto5', title:'Miner II', desc:'+5 /s', cost:220, apply:()=>{ autoClickers += 5; recalcCPS(); }},
-  {id:'x2', title:'Multiplier', desc:'x2 all values', cost:150, apply:()=>{ multiplier *= 2; recalcCPS(); }},
-  {id:'lucky', title:'Lucky Charm', desc:'reduces penalties', cost:300, apply:()=>{ /* could implement penalty reduction flag */ }},
-];
-
-/* populate upgrades row */
-function buildUpgrades(){
-  upgradesRow.innerHTML = '';
-  upgrades.forEach(u=>{
-    const card = document.createElement('div');
-    card.className = 'upgrade';
-    card.id = 'upg-'+u.id;
-    card.innerHTML = `<div class="urow"><div class="title">${u.title}</div><div class="cost">${u.cost}</div></div>
-                      <small>${u.desc}</small>`;
-    card.addEventListener('click', ()=>{
-      if(balance >= u.cost){
-        balance -= u.cost;
-        balanceEl.textContent = balance;
-        // apply effect
-        u.apply();
-        // small feedback
-        card.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}], {duration:300});
-      } else {
-        // shake
-        card.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}], {duration:350});
-      }
+/* --- leaderboard --- */
+async function loadLeaderboard(){
+  try{
+    const q = query(collection(db, "leaderboard"), orderBy("score","desc"), limit(10));
+    const snap = await getDocs(q);
+    if(snap.empty){ lbList.textContent = "ჯერ ქულები არაა 😴"; return; }
+    const rows = [];
+    let rank = 1;
+    snap.forEach(doc=>{
+      const d = doc.data();
+      rows.push(
+        `<div class="lb-item"><b>#${rank}. ${escapeHTML(d.name||'Guest')}</b><span>${d.score||0}</span></div>`
+      );
+      rank++;
     });
-    upgradesRow.appendChild(card);
-  });
-}
-buildUpgrades();
-
-/* CPS recalculation */
-function recalcCPS(){
-  // simple formula: each autoClicker counts as 1 coin/s (but scaled)
-  cps = autoClickers;
-  cpsEl.textContent = cps;
-}
-
-/* Auto-gain loop */
-setInterval(()=>{
-  // speed up option multiplies rate
-  const factor = fast ? 3 : 1;
-  if(autoClickers > 0){
-    const gain = autoClickers * factor;
-    balance += gain;
-    balanceEl.textContent = balance;
+    lbList.innerHTML = rows.join("");
+  }catch(e){
+    lbList.textContent = "ლიდერბორდის ჩატვირთვა ვერ მოხერხდა.";
+    console.error(e);
   }
-}, 1000);
+}
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m])); }
 
-/* music toggle */
-musicToggle.addEventListener('click', ()=>{
-  soundOn = !soundOn;
-  if(soundOn){ bgMusic.play(); musicToggle.style.opacity = '1'; }
-  else { bgMusic.pause(); musicToggle.style.opacity = '0.5'; }
+/* --- save score automatically on end --- */
+async function saveScore(){
+  try{
+    await addDoc(collection(db, "leaderboard"), {
+      name: playerName || "Guest",
+      score: score,
+      time: Date.now()
+    });
+  }catch(e){ console.error("Save error:", e); }
+}
+
+/* --- UI helpers --- */
+function toWelcome(){
+  scrGame.classList.remove('active');
+  scrWelcome.classList.add('active');
+  loadLeaderboard();
+}
+function toGame(){
+  scrWelcome.classList.remove('active');
+  scrGame.classList.add('active');
+}
+
+/* --- game flow --- */
+startBtn.addEventListener('click', ()=>{
+  playerName = (playerNameInput.value || "Guest").trim().slice(0,16);
+  startSession();
+});
+exitBtn.addEventListener('click', ()=>{
+  // terminate session and go back
+  stopTimer();
+  toWelcome();
 });
 
-/* fast toggle (accelerate auto gains) */
-fastToggle.addEventListener('click', ()=>{ fast = !fast; fastToggle.style.opacity = fast ? '1' : '0.6'; });
+function startSession(){
+  // reset
+  score = 0;
+  timeLeft = 30;
+  scoreEl.textContent = score;
+  timeEl.textContent = timeLeft;
+  timeFill.style.width = '100%';
 
-/* initial music state */
-if(soundOn) { bgMusic.volume = 0.25; bgMusic.play().catch(()=>{}); }
+  toGame();
+  startTimer();
+}
+function startTimer(){
+  stopTimer();
+  timer = setInterval(()=>{
+    timeLeft--;
+    if(timeLeft < 0) timeLeft = 0;
+    timeEl.textContent = timeLeft;
+    timeFill.style.width = (timeLeft/30*100) + '%';
 
-/* make the central coin respond to hold (for mobile): also allow tap+hold to spam quickly */
-let holdInterval = null;
-bigCoin.addEventListener('touchstart', ()=> {
-  holdInterval = setInterval(()=> bigCoin.click(), 120);
+    if(timeLeft <= 0){
+      stopTimer();
+      endSession();
+    }
+  },1000);
+}
+function stopTimer(){ if(timer){ clearInterval(timer); timer=null; } }
+
+async function endSession(){
+  await saveScore();
+  alert(`დრო ამოიწურა!\n${playerName}, შენი ქულა: ${score}`);
+  toWelcome();
+}
+
+/* --- click logic: +1 per click, maybe rare drop --- */
+coinBtn.addEventListener('click', ()=>{
+  // click feedback
+  coinBtn.classList.add('spin'); setTimeout(()=>coinBtn.classList.remove('spin'), 700);
+  if(timeLeft <= 0) return;
+
+  score += 1;
+  scoreEl.textContent = score;
+  try{ sClick.currentTime=0; sClick.play(); }catch{}
+
+  // rare drop roll
+  if(Math.random() < totalChance){
+    const item = rollDrop();
+    if(item){
+      score += item.value;
+      if(score < 0) score = 0;
+      scoreEl.textContent = score;
+
+      // show fall + popup
+      spawnDrop(item);
+      popupValue(item);
+
+      // sound
+      try{
+        if(item.good){ sReward.currentTime=0; sReward.play(); }
+        else{ sBomb.currentTime=0; sBomb.play(); }
+      }catch{}
+    }
+  }
 });
-bigCoin.addEventListener('touchend', ()=> {
-  clearInterval(holdInterval);
-});
 
-/* keyboard support: space or click */
-document.addEventListener('keydown',(e)=>{ if(e.code === 'Space') { e.preventDefault(); bigCoin.click(); } });
+/* choose a drop based on weights */
+function rollDrop(){
+  let r = Math.random()*totalChance;
+  for(const it of dropsTable){
+    if(r < it.chance) return it;
+    r -= it.chance;
+  }
+  return null;
+}
 
-/* small accessibility: show cps initially */
-recalcCPS();
+/* falling drop animation center-top */
+function spawnDrop(item){
+  const el = document.createElement('div');
+  el.className = 'drop ' + (item.good ? 'good' : 'bad');
+  const isBomb = item.img==='bomb';
+  el.innerHTML = isBomb
+    ? `<img src="assets/ada.png" alt=""><div class="val">${item.label}</div>`  /* თუ გაქვს ბომბის ცალკე PNG ჩაანაცვლე */
+    : `<img src="assets/${item.img}" alt=""><div class="val">${item.label}</div>`;
+  // random slight X offset
+  const dx = (Math.random()-0.5)*120; // +-60px
+  el.style.left = `calc(50% + ${dx}px)`;
+  drops.appendChild(el);
+  setTimeout(()=> el.remove(), 1200);
+}
+
+/* popup near coin */
+function popupValue(item){
+  const p = document.createElement('div');
+  p.className = 'popup ' + (item.value>=0 ? 'plus' : 'minus');
+  const isBomb = item.img==='bomb';
+  p.innerHTML = isBomb
+    ? `<img src="assets/ada.png" alt=""><div>${item.value}</div>`
+    : `<img src="assets/${item.img}" alt=""><div>${item.value>0? '+'+item.value:item.value}</div>`;
+  // random slight horizontal variance
+  p.style.left = (50 + (Math.random()-0.5)*16) + '%';
+  popups.appendChild(p);
+  setTimeout(()=> p.remove(), 900);
+}
+
+/* initial leaderboard on load */
+loadLeaderboard();
