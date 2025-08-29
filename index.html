@@ -7,42 +7,30 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <!-- Left Panel -->
-    <div class="panel">
-      <div class="title">
-        <div class="logo">LU</div>
-        <div>
-          <h1>LUCHI COIN CLICKER 2.0</h1>
-          <p class="sub">დაჭირე მონეტებს, მოიგე ბონუსები და გაზარდე ანგარიში!</p>
-        </div>
-      </div>
 
-      <div class="stats">
-        <div class="stat"><div>Balance</div><div class="num" id="balance">0 Ⓛ</div></div>
-        <div class="stat"><div>Clicks</div><div class="num" id="clicks">0</div></div>
-        <div class="stat"><div>Bonuses</div><div class="num" id="bonuses">0</div></div>
-        <div class="stat"><div>Bombs</div><div class="num" id="bombs">0</div></div>
-        <div class="stat"><div>Combo</div><div class="num" id="combo">0</div></div>
-        <div class="stat"><div>Timer</div><div class="num" id="timer">60s</div></div>
-      </div>
+  <!-- Welcome Screen -->
+  <div id="welcomeScreen" class="screen">
+    <h1>LUCHI COIN CLICKER 2.0</h1>
+    <button id="startBtn" class="btn primary">დაწყება</button>
+  </div>
 
-      <div class="controls">
-        <button class="btn primary" id="resetBtn">რესტარტი</button>
-        <button class="btn ghost" id="upgradeBtn">📈 მაღაზია</button>
-        <button class="btn" id="toggleSound">🔊 ხმა</button>
-      </div>
-
-      <div class="legend">
-        სიურპრიზები: Normal +1, Bonus +5, Rainbow +3, Bomb -1, Mystery ? 
-      </div>
+  <!-- Game Screen -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="topbar">
+      <div>Balance: <span id="balance">0 Ⓛ</span></div>
+      <div>Clicks: <span id="clicks">0</span></div>
+      <div>Bonuses: <span id="bonuses">0</span></div>
+      <div>Bombs: <span id="bombs">0</span></div>
+      <div>Combo: <span id="combo">0</span></div>
+      <div>Timer: <span id="timer">60s</span></div>
     </div>
 
-    <!-- Right Game Grid -->
-    <div class="game panel">
-      <div class="grid" id="grid">
-        <!-- JS შეავსებს მონეტებს -->
-      </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="controls">
+      <button id="resetBtn" class="btn primary">რესტარტი</button>
+      <button id="upgradeBtn" class="btn ghost">📈 მაღაზია</button>
+      <button id="toggleSound" class="btn">🔊 ხმა</button>
     </div>
   </div>
 
@@ -56,6 +44,12 @@
       <button id="closeModal">✖ Close</button>
     </div>
   </div>
+
+  <!-- Sounds -->
+  <audio id="bgMusic" src="assets/reward.mp3" loop></audio>
+  <audio id="clickSound" src="assets/click.mp3"></audio>
+  <audio id="bonusSound" src="assets/reward.mp3"></audio>
+  <audio id="bombSound" src="assets/burn.mp3"></audio>
 
   <script src="script.js"></script>
 </body>
