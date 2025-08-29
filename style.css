@@ -1,145 +1,145 @@
+/* =============================================================================
+   LUCHI COIN CLICKER — style
+   Responsive, mobile-first; purple rays background; big centered coin; bottom upgrades
+   ============================================================================= */
+
 :root{
-  --bg:#0f1724;
-  --panel:#0b1220;
-  --accent:#f5c33a;
-  --muted:#93a3b6;
-  --glass:rgba(255,255,255,0.03);
+  --bg1:#6a037a;
+  --bg2:#2b1055;
+  --accent:#ffd54a;
+  --muted:rgba(255,255,255,0.75);
+  --card:#ffe680;
+  --glass:rgba(255,255,255,0.06);
 }
 
+/* page */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
 body{
-  margin:0;
-  font-family:Inter,sans-serif;
-  background:radial-gradient(ellipse at top left,#071124 0%,var(--bg) 40%);
-  color:#e6eef8;
-  display:flex;
-  justify-content:center;
-  align-items:flex-start;
-  min-height:100vh;
-  padding:10px;
-}
-
-.screen{
+  background: linear-gradient(135deg,var(--bg2), #18042a 60%);
+  color:#fff;
   display:flex;
   flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  width:100%;
-  height:100%;
+  min-height:100vh;
+  overflow:hidden;
 }
 
-.hidden{display:none;}
-
+/* topbar */
 .topbar{
   display:flex;
-  flex-wrap:wrap;
-  justify-content:space-around;
-  gap:10px;
-  margin:10px;
-  font-size:14px;
-  background:rgba(0,0,0,0.2);
-  padding:10px;
-  border-radius:10px;
-}
-
-.grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 14px;
+  backdrop-filter: blur(6px);
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  border-bottom: 1px solid rgba(255,255,255,0.03);
   gap:8px;
-  padding:10px;
-  max-width:480px;
-  margin:auto;
 }
-
-.coin{
-  width:60px;
-  height:60px;
-  perspective:800px;
+.topbar .left, .topbar .center, .topbar .right{display:flex;align-items:center;gap:8px}
+.gem img{width:36px;height:36px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.4)}
+.balance .big{font-weight:800;font-size:20px}
+.balance .small{font-size:12px;color:var(--muted)}
+.center .title{font-weight:800;font-size:18px;text-align:center}
+.center .cps{font-size:13px;color:var(--muted);text-align:center}
+.icon-btn{
+  background:transparent;border:none;color:#fff;font-size:18px;padding:8px;border-radius:10px;cursor:pointer;
 }
+.icon-btn:active{transform:scale(.98)}
 
-.coin .inner{
-  width:100%;
-  height:100%;
-  border-radius:12px;
-  transform-style:preserve-3d;
-  transition:transform 0.7s cubic-bezier(.2,.9,.2,1);
+/* play area */
+.play-area{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:20px;min-height:320px;overflow:hidden}
+
+/* rays background (centered) */
+.rays{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0));
 }
-
-.coin.spin .inner{
-  transform: rotateY(180deg) rotateZ(10deg) scale(0.98);
+.rays::before{
+  content:"";
+  position:absolute;inset:-40% -20%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.03) 0 6deg, transparent 6deg 12deg);
+  transform: rotate(0deg);
+  filter: blur(6px) saturate(1.2);
+  opacity:0.9;
+  mix-blend-mode:overlay;
+  animation: spinRays 20s linear infinite;
 }
+@keyframes spinRays{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
 
-.face{
-  position:absolute;
-  inset:0;
-  border-radius:12px;
-  backface-visibility:hidden;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:800;
-  box-shadow:0 8px 18px rgba(3,6,14,0.5), inset 0 -4px 8px rgba(0,0,0,0.18);
-}
-
-.face.front{
-  background:linear-gradient(180deg,#ffd46a,#f6b12a);
-  color:#1b1b1b;
-  font-size:24px;
-}
-
-.face.back{
-  transform: rotateY(180deg);
-  font-size:14px;
-  text-align:center;
-  color:#fff;
-}
-
-.back.normal{background:#1f2937;}
-.back.bonus{background:#0ea5a4;}
-.back.bomb{background:#ef4444;}
-.back.rainbow{background:conic-gradient(from 90deg,#ff004d,#ff6a00,#ffd500,#00c24b,#00b4ff,#7b3cff);}
-.back.mystery{background:#a855f7; color:#fff;}
-
-/* Confetti */
-.confetti{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;}
-.confetti .piece{position:absolute;width:10px;height:16px;opacity:0;transform-origin:center;animation:fall 1200ms linear forwards;}
-@keyframes fall{0%{opacity:1;transform:translateY(-10vh) rotate(0) scale(1);}100%{opacity:1;transform:translateY(110vh) rotate(720deg) scale(.9);}}
-
-/* Upgrade Modal */
-.modal{
-  display:none;
-  position:fixed;
-  inset:0;
-  background:rgba(0,0,0,0.7);
-  justify-content:center;
-  align-items:center;
-  z-index:999;
-}
-.modal-content{
-  background:#111827;
-  padding:20px;
-  border-radius:12px;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  width:80%;
-  max-width:320px;
-}
-.upgrade-btn{
-  padding:10px;
-  border-radius:10px;
-  border:none;
+/* central coin */
+.coin-wrap{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.big-coin{
+  width:220px;height:220px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background: radial-gradient(circle at 30% 20%, #fff5c2 0%, #ffd54a 25%, #f0b12a 60%);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 -10px 30px rgba(0,0,0,0.12);
+  border:6px solid rgba(255,255,255,0.06);
   cursor:pointer;
-  font-weight:600;
-  background:linear-gradient(180deg,#ffd46a,#ffb43b);
-  color:#1b1b1b;
+  user-select:none;
+  transition:transform .22s ease;
+}
+.big-coin:active{transform:scale(.97)}
+.coin-front{font-size:54px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.4))}
+
+/* spin class toggles 3d flip */
+.big-coin.spin{
+  transition: transform 0.7s cubic-bezier(.2,.9,.2,1);
+  transform: rotateY(180deg) rotateZ(6deg) scale(.98);
 }
 
-#closeModal{
-  background:#ef4444;
+/* popups (floating crypto images + +value) */
+.popups{position:absolute;inset:0;pointer-events:none;z-index:3}
+.popup{
+  position:absolute;
+  left:50%;top:45%;
+  transform:translate(-50%,0);
+  display:flex;align-items:center;gap:10px;
+  background:linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+  padding:10px 14px;border-radius:12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  font-weight:800;
   color:#fff;
+  opacity:0;
+  animation: popupUp 900ms forwards;
+}
+.popup img{width:48px;height:48px;border-radius:8px}
+.popup.plus{border-left:4px solid #4ade80}
+.popup.minus{border-left:4px solid #ef4444}
+
+@keyframes popupUp{
+  0%{opacity:0; transform:translate(-50%,10px) scale(.9)}
+  30%{opacity:1; transform:translate(-50%, -10px) scale(1.02)}
+  100%{opacity:0; transform:translate(-50%, -120px) scale(.9)}
 }
 
-@media (max-width:480px){
-  .coin{width:50px;height:50px;}
-  .topbar{font-size:12px;}
+/* confetti */
+.confetti{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:5}
+.confetti .piece{position:absolute;width:10px;height:14px;opacity:0;transform-origin:center;animation:fall 1200ms linear forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(-10vh) rotate(0) scale(1)}100%{opacity:1;transform:translateY(110vh) rotate(720deg) scale(.9)}}
+
+/* bottom upgrades (scrollable) */
+.upgrades{
+  padding:10px;background:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.08));
+  border-top:1px solid rgba(255,255,255,0.03);
+}
+.upgrades-row{
+  display:flex; gap:10px;overflow:auto;padding:8px;
+}
+.upgrade{
+  min-width:140px; background:var(--card); color:#1b1b1b; border-radius:12px; padding:10px;
+  display:flex;flex-direction:column; gap:8px; box-shadow:0 8px 20px rgba(0,0,0,0.3); cursor:pointer;
+  flex:0 0 auto;
+}
+.upgrade .urow{display:flex;align-items:center;justify-content:space-between}
+.upgrade .title{font-weight:800}
+.upgrade small{color:#4a4a4a}
+
+/* small screens */
+@media (max-width:520px){
+  .big-coin{width:160px;height:160px}
+  .popup img{width:42px;height:42px}
+  .upgrade{min-width:120px}
+  .topbar{padding:8px}
 }

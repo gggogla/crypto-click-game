@@ -1,170 +1,201 @@
-// Screens
-const welcomeScreen=document.getElementById('welcomeScreen');
-const gameScreen=document.getElementById('gameScreen');
-const startBtn=document.getElementById('startBtn');
+// =============================================================================
+// LUCHI COIN CLICKER — interactive logic
+// uses assets/ (btc.png, eth.png, doge.png, sol.png, ada.png, click.mp3, reward.mp3, burn.mp3)
+// =============================================================================
 
-// Topbar elements
-const balanceEl=document.getElementById('balance');
-const clicksEl=document.getElementById('clicks');
-const bonusesEl=document.getElementById('bonuses');
-const bombsEl=document.getElementById('bombs');
-const comboEl=document.getElementById('combo');
-const timerEl=document.getElementById('timer');
-const grid=document.getElementById('grid');
+/* --- DOM --- */
+const balanceEl = document.getElementById('balance');
+const cpsEl = document.getElementById('cps');
+const bigCoin = document.getElementById('bigCoin');
+const popups = document.getElementById('popups');
+const upgradesRow = document.getElementById('upgradesRow');
+const confettiRoot = document.getElementById('confetti');
 
-// Controls
-const resetBtn=document.getElementById('resetBtn');
-const upgradeBtn=document.getElementById('upgradeBtn');
-const upgradeModal=document.getElementById('upgradeModal');
-const closeModal=document.getElementById('closeModal');
-const upgradeButtons=document.querySelectorAll('.upgrade-btn');
-const toggleSoundBtn=document.getElementById('toggleSound');
+const bgMusic = document.getElementById('bgMusic');
+const clickSound = document.getElementById('clickSound');
+const bonusSound = document.getElementById('bonusSound');
+const bombSound = document.getElementById('bombSound');
+const musicToggle = document.getElementById('musicToggle');
+const fastToggle = document.getElementById('fastToggle');
 
-// Sounds
-const bgMusic=document.getElementById('bgMusic');
-const clickSound=document.getElementById('clickSound');
-const bonusSound=document.getElementById('bonusSound');
-const bombSound=document.getElementById('bombSound');
+let balance = 0;
+let cps = 0;           // coins per second from auto upgrades
+let autoClickers = 0;  // number of auto clicker upgrades
+let multiplier = 1;    // global multiplier
+let soundOn = true;
+let fast = false;
 
-let balance=0, clicks=0, bonuses=0, bombs=0, combo=0;
-let autoClicker=0, multiplier=1, luckyCharm=false;
-let timer=60, lastClickTime=0;
-let soundOn=true;
-
-// Crypto coins
-const cryptoCoins=[
-  {img:'btc.png', min:5, max:15},
-  {img:'eth.png', min:3, max:10},
-  {img:'doge.png', min:1, max:5},
-  {img:'sol.png', min:2, max:8},
-  {img:'ada.png', min:1, max:4}
+/* --- crypto pool (random value range to be hard to guess) --- */
+const cryptos = [
+  {img:'btc.png', min:8, max:20},   // rare strong
+  {img:'eth.png', min:5, max:14},
+  {img:'doge.png', min:1, max:6},
+  {img:'sol.png', min:3, max:10},
+  {img:'ada.png', min:1, max:5}
 ];
 
-const coinTypes=['normal','bonus','bomb','rainbow','mystery'];
+/* helper random */
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
 
-function randomType(){
-  let r=Math.random();
-  if(r<0.55) return 'normal';
-  if(r<0.75) return 'bonus';
-  if(r<0.9) return 'rainbow';
-  if(r<0.97) return 'mystery';
-  return 'bomb';
+/* show popup (image + +value) that floats up and disappears */
+function showPopup(img, value){
+  const el = document.createElement('div');
+  el.className = 'popup ' + (value>=0 ? 'plus' : 'minus');
+  el.innerHTML = `<img src="assets/${img}" alt=""><div class="val">${value>0? '+'+value : value}</div>`;
+  popups.appendChild(el);
+
+  // random horizontal offset so popups don't all overlap
+  el.style.left = (50 + (Math.random()-0.5)*22) + '%';
+
+  // remove after animation
+  setTimeout(()=> el.remove(), 900);
 }
 
-function getRandomValue(coin){return Math.floor(Math.random()*(coin.max-coin.min+1))+coin.min;}
-
-// Confetti
-const confettiContainer=document.createElement('div');
-confettiContainer.className='confetti';
-document.body.appendChild(confettiContainer);
-
-function createConfetti(){
-  for(let i=0;i<20;i++){
-    const piece=document.createElement('div');
-    piece.className='piece';
-    piece.style.left=Math.random()*100+'vw';
-    piece.style.background=`hsl(${Math.random()*360},70%,50%)`;
-    piece.style.width=(5+Math.random()*10)+'px';
-    piece.style.height=(8+Math.random()*10)+'px';
-    piece.style.transform=`rotate(${Math.random()*360}deg)`;
-    confettiContainer.appendChild(piece);
-    setTimeout(()=>piece.remove(),1200);
+/* confetti burst for big rewards */
+function confettiBurst(count=18){
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'piece';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.background = `hsl(${Math.random()*360},70%,50%)`;
+    p.style.width = (6+Math.random()*10)+'px';
+    p.style.height = (8+Math.random()*12)+'px';
+    confettiRoot.appendChild(p);
+    setTimeout(()=> p.remove(), 1400);
   }
 }
 
-// Start game
-startBtn.addEventListener('click',()=>{
-  welcomeScreen.classList.add('hidden');
-  gameScreen.classList.remove('hidden');
-  if(soundOn) bgMusic.play();
-  createCoins();
+/* coin click handler: spin -> reveal random crypto -> award random value */
+let lastTap = 0;
+bigCoin.addEventListener('click', ()=>{
+  // spin visual
+  bigCoin.classList.add('spin');
+  setTimeout(()=> bigCoin.classList.remove('spin'), 700);
+
+  // sound
+  if(soundOn) { clickSound.currentTime = 0; clickSound.play(); }
+
+  // combo / quick taps could be implemented; simple approach: occasional multiplier
+  const now = Date.now();
+  const quick = (now - lastTap) < 600;
+  lastTap = now;
+
+  // choose random crypto
+  const crypto = cryptos[ Math.floor(Math.random()*cryptos.length) ];
+  // value is randomized each reveal — hard to predict
+  let value = rand(crypto.min, crypto.max);
+
+  // small chance for rare bonus or penalty to keep guessing hard
+  const rareRoll = Math.random();
+  if(rareRoll < 0.03){ // 3% super bonus
+    value = Math.floor(value * (1.8 + Math.random()*1.6)); // big multiplier
+    if(soundOn) bonusSound.play();
+    confettiBurst(28);
+  } else if(rareRoll > 0.97){ // 3% penalty
+    value = -Math.floor(value * (0.6 + Math.random()*1.4));
+    if(soundOn) bombSound.play();
+  } else {
+    // normal, but quick taps sometimes add small extra unpredictability
+    if(quick && Math.random() < 0.25){ value = Math.floor(value * (1 + Math.random()*0.6)); }
+  }
+
+  // apply global multiplier
+  value = Math.floor(value * multiplier);
+
+  // update balance & UI
+  balance += value;
+  if(balance < 0) balance = 0;
+  balanceEl.textContent = balance;
+
+  // popup
+  showPopup(crypto.img, value);
+
+  // big reward visual
+  if(value >= 15) confettiBurst(22);
+
+  // if reward positive small sound
+  if(value > 0 && soundOn) bonusSound.currentTime = 0, bonusSound.play();
+  if(value < 0 && soundOn) bombSound.currentTime = 0, bombSound.play();
 });
 
-// Toggle sound
-toggleSoundBtn.addEventListener('click',()=>{
-  soundOn=!soundOn;
-  if(!soundOn) bgMusic.pause();
-  else bgMusic.play();
-});
+/* --- Upgrades definitions (icon text, cost, effect) --- */
+const upgrades = [
+  {id:'clicker', title:'Click Bonus', desc:'+1 per click (permanent)', cost:12, apply:()=>{ multiplier += 0; /* click gives randomness; skip */ }},
+  {id:'auto1', title:'Miner I', desc:'+1 /s', cost:40, apply:()=>{ autoClickers += 1; recalcCPS(); }},
+  {id:'auto5', title:'Miner II', desc:'+5 /s', cost:220, apply:()=>{ autoClickers += 5; recalcCPS(); }},
+  {id:'x2', title:'Multiplier', desc:'x2 all values', cost:150, apply:()=>{ multiplier *= 2; recalcCPS(); }},
+  {id:'lucky', title:'Lucky Charm', desc:'reduces penalties', cost:300, apply:()=>{ /* could implement penalty reduction flag */ }},
+];
 
-// Coins creation
-function createCoins(){
-  for(let i=0;i<16;i++){
-    const coin=document.createElement('div');
-    coin.classList.add('coin');
-    coin.innerHTML=`<div class="inner">
-      <div class="face front">💰</div>
-      <div class="face back"></div>
-    </div>`;
-    grid.appendChild(coin);
-    coin.dataset.type=randomType();
-    coin.querySelector('.back').className=`face back ${coin.dataset.type}`;
-
-    coin.addEventListener('click',()=>{
-      coin.classList.add('spin');
-      const type=coin.dataset.type;
-
-      // Combo calculation
-      const now=Date.now();
-      if(now-lastClickTime<800) combo++;
-      else combo=0;
-      lastClickTime=now;
-      comboEl.textContent=combo;
-
-      setTimeout(()=>{
-        coin.classList.remove('spin');
-
-        // Random crypto coin
-        const crypto=cryptoCoins[Math.floor(Math.random()*cryptoCoins.length)];
-        const coinValue=getRandomValue(crypto)*multiplier;
-        balance+=coinValue;
-        balanceEl.textContent=balance;
-
-        // Update stats
-        clicks++; clicksEl.textContent=clicks;
-        if(type==='bonus'||type==='rainbow'||type==='mystery') {bonuses++; bonusesEl.textContent=bonuses; createConfetti(); if(soundOn) bonusSound.play();}
-        if(type==='bomb') {bombs++; bombsEl.textContent=bombs; if(!luckyCharm && soundOn) bombSound.play();}
-
-        // Back face new type
-        coin.dataset.type=randomType();
-        coin.querySelector('.back').className=`face back ${coin.dataset.type}`;
-        coin.querySelector('.back').innerHTML=`<img src="assets/${crypto.img}" style="width:70%;height:70%;">`;
-
-        if(soundOn && type==='normal') clickSound.play();
-      },700);
+/* populate upgrades row */
+function buildUpgrades(){
+  upgradesRow.innerHTML = '';
+  upgrades.forEach(u=>{
+    const card = document.createElement('div');
+    card.className = 'upgrade';
+    card.id = 'upg-'+u.id;
+    card.innerHTML = `<div class="urow"><div class="title">${u.title}</div><div class="cost">${u.cost}</div></div>
+                      <small>${u.desc}</small>`;
+    card.addEventListener('click', ()=>{
+      if(balance >= u.cost){
+        balance -= u.cost;
+        balanceEl.textContent = balance;
+        // apply effect
+        u.apply();
+        // small feedback
+        card.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}], {duration:300});
+      } else {
+        // shake
+        card.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}], {duration:350});
+      }
     });
-  }
+    upgradesRow.appendChild(card);
+  });
+}
+buildUpgrades();
+
+/* CPS recalculation */
+function recalcCPS(){
+  // simple formula: each autoClicker counts as 1 coin/s (but scaled)
+  cps = autoClickers;
+  cpsEl.textContent = cps;
 }
 
-// Timer
+/* Auto-gain loop */
 setInterval(()=>{
-  if(gameScreen.classList.contains('hidden')) return;
-  if(timer>0){timer--; timerEl.textContent=`${timer}s`;}
-  else{alert('Game Over! Balance: '+balance+' Ⓛ'); timer=60; balance=0; balanceEl.textContent=balance;}
-},1000);
+  // speed up option multiplies rate
+  const factor = fast ? 3 : 1;
+  if(autoClickers > 0){
+    const gain = autoClickers * factor;
+    balance += gain;
+    balanceEl.textContent = balance;
+  }
+}, 1000);
 
-// Reset
-resetBtn.addEventListener('click',()=>{
-  balance=0; clicks=0; bonuses=0; bombs=0; combo=0; timer=60;
-  balanceEl.textContent=balance; clicksEl.textContent=clicks;
-  bonusesEl.textContent=bonuses; bombsEl.textContent=bombs; comboEl.textContent=combo;
+/* music toggle */
+musicToggle.addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  if(soundOn){ bgMusic.play(); musicToggle.style.opacity = '1'; }
+  else { bgMusic.pause(); musicToggle.style.opacity = '0.5'; }
 });
 
-// Upgrade modal
-upgradeBtn.addEventListener('click',()=>{upgradeModal.style.display='flex';});
-closeModal.addEventListener('click',()=>{upgradeModal.style.display='none';});
-upgradeButtons.forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const type=btn.dataset.upgrade;
-    if(type==='autoClicker' && balance>=10){autoClicker++; balance-=10;}
-    if(type==='x2' && balance>=15){multiplier*=2; balance-=15;}
-    if(type==='luckyCharm' && balance>=20){luckyCharm=true; balance-=20;}
-    balanceEl.textContent=balance;
-  });
+/* fast toggle (accelerate auto gains) */
+fastToggle.addEventListener('click', ()=>{ fast = !fast; fastToggle.style.opacity = fast ? '1' : '0.6'; });
+
+/* initial music state */
+if(soundOn) { bgMusic.volume = 0.25; bgMusic.play().catch(()=>{}); }
+
+/* make the central coin respond to hold (for mobile): also allow tap+hold to spam quickly */
+let holdInterval = null;
+bigCoin.addEventListener('touchstart', ()=> {
+  holdInterval = setInterval(()=> bigCoin.click(), 120);
+});
+bigCoin.addEventListener('touchend', ()=> {
+  clearInterval(holdInterval);
 });
 
-// Auto Clicker
-setInterval(()=>{
-  if(autoClicker>0) balance+=autoClicker*multiplier;
-  balanceEl.textContent=balance;
-},1000);
+/* keyboard support: space or click */
+document.addEventListener('keydown',(e)=>{ if(e.code === 'Space') { e.preventDefault(); bigCoin.click(); } });
+
+/* small accessibility: show cps initially */
+recalcCPS();

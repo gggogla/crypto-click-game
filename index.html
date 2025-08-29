@@ -1,49 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ka">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LUCHI COIN CLICKER 2.0</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LUCHI COIN CLICKER — Hard/Arcade</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <!-- Welcome Screen -->
-  <div id="welcomeScreen" class="screen">
-    <h1>LUCHI COIN CLICKER 2.0</h1>
-    <button id="startBtn" class="btn primary">დაწყება</button>
-  </div>
-
-  <!-- Game Screen -->
-  <div id="gameScreen" class="screen hidden">
-    <div class="topbar">
-      <div>Balance: <span id="balance">0 Ⓛ</span></div>
-      <div>Clicks: <span id="clicks">0</span></div>
-      <div>Bonuses: <span id="bonuses">0</span></div>
-      <div>Bombs: <span id="bombs">0</span></div>
-      <div>Combo: <span id="combo">0</span></div>
-      <div>Timer: <span id="timer">60s</span></div>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="left">
+      <div class="gem">
+        <img src="assets/ada.png" alt="gem">
+      </div>
+      <div class="balance">
+        <div class="big" id="balance">0</div>
+        <div class="small">Coins</div>
+      </div>
     </div>
 
-    <div class="grid" id="grid"></div>
-
-    <div class="controls">
-      <button id="resetBtn" class="btn primary">რესტარტი</button>
-      <button id="upgradeBtn" class="btn ghost">📈 მაღაზია</button>
-      <button id="toggleSound" class="btn">🔊 ხმა</button>
+    <div class="center">
+      <div class="title">LUCHI COIN</div>
+      <div class="cps"><span id="cps">0</span>/S</div>
     </div>
-  </div>
 
-  <!-- Upgrade Modal -->
-  <div class="modal" id="upgradeModal">
-    <div class="modal-content">
-      <h2>Upgrade Store</h2>
-      <button class="upgrade-btn" data-upgrade="autoClicker">Auto Clicker +1/s (10 Ⓛ)</button>
-      <button class="upgrade-btn" data-upgrade="x2">x2 Multiplier (15 Ⓛ)</button>
-      <button class="upgrade-btn" data-upgrade="luckyCharm">Lucky Charm (Reduces Bombs) 20 Ⓛ</button>
-      <button id="closeModal">✖ Close</button>
+    <div class="right">
+      <button id="musicToggle" class="icon-btn" title="Toggle music">♪</button>
+      <button id="fastToggle" class="icon-btn" title="Speed up">⏩</button>
     </div>
-  </div>
+  </header>
+
+  <!-- Main area with rays + coin -->
+  <main class="play-area">
+    <div class="rays"></div>
+
+    <div class="coin-wrap">
+      <div id="bigCoin" class="big-coin">
+        <div class="coin-front">💰</div>
+      </div>
+      <!-- floating popups appear here -->
+      <div id="popups" class="popups"></div>
+    </div>
+  </main>
+
+  <!-- Bottom upgrades row (scrollable) -->
+  <nav class="upgrades">
+    <div class="upgrades-row" id="upgradesRow">
+      <!-- JSpopulate upgrades -->
+    </div>
+  </nav>
+
+  <!-- confetti container -->
+  <div id="confetti" class="confetti"></div>
 
   <!-- Sounds -->
   <audio id="bgMusic" src="assets/reward.mp3" loop></audio>
