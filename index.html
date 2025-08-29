@@ -3,56 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LUCHI COIN CLICKER</title>
+  <title>LUCHI COIN CLICKER 2.0</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
-    <!-- Left panel -->
+    <!-- Left Panel -->
     <div class="panel">
       <div class="title">
         <div class="logo">LU</div>
         <div>
-          <h1>LUCHI COIN CLICKER</h1>
+          <h1>LUCHI COIN CLICKER 2.0</h1>
           <p class="sub">დაჭირე მონეტებს, მოიგე ბონუსები და გაზარდე ანგარიში!</p>
         </div>
       </div>
 
       <div class="stats">
-        <div class="stat">
-          <div>Balance</div>
-          <div class="num" id="balance">0 Ⓛ</div>
-        </div>
-        <div class="stat">
-          <div>Clicks</div>
-          <div class="num" id="clicks">0</div>
-        </div>
-        <div class="stat">
-          <div>Bonuses</div>
-          <div class="num" id="bonuses">0</div>
-        </div>
-        <div class="stat">
-          <div>Bombs hit</div>
-          <div class="num" id="bombs">0</div>
-        </div>
+        <div class="stat"><div>Balance</div><div class="num" id="balance">0 Ⓛ</div></div>
+        <div class="stat"><div>Clicks</div><div class="num" id="clicks">0</div></div>
+        <div class="stat"><div>Bonuses</div><div class="num" id="bonuses">0</div></div>
+        <div class="stat"><div>Bombs</div><div class="num" id="bombs">0</div></div>
+        <div class="stat"><div>Combo</div><div class="num" id="combo">0</div></div>
+        <div class="stat"><div>Timer</div><div class="num" id="timer">60s</div></div>
       </div>
 
       <div class="controls">
         <button class="btn primary" id="resetBtn">რესტარტი</button>
-        <button class="btn ghost" id="saveBtn">საიტზე შენახვა</button>
+        <button class="btn ghost" id="upgradeBtn">📈 მაღაზია</button>
         <button class="btn" id="toggleSound">🔊 ხმა</button>
       </div>
 
       <div class="legend">
-        სიურპრიზები: <strong> Normal +1</strong>, <strong>Bonus +5</strong>, <strong>Rainbow +3</strong>, <strong>Bomb -1</strong>
+        სიურპრიზები: Normal +1, Bonus +5, Rainbow +3, Bomb -1, Mystery ? 
       </div>
     </div>
 
-    <!-- Right game grid -->
+    <!-- Right Game Grid -->
     <div class="game panel">
       <div class="grid" id="grid">
         <!-- JS შეავსებს მონეტებს -->
       </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Modal -->
+  <div class="modal" id="upgradeModal">
+    <div class="modal-content">
+      <h2>Upgrade Store</h2>
+      <button class="upgrade-btn" data-upgrade="autoClicker">Auto Clicker +1/s (10 Ⓛ)</button>
+      <button class="upgrade-btn" data-upgrade="x2">x2 Multiplier (15 Ⓛ)</button>
+      <button class="upgrade-btn" data-upgrade="luckyCharm">Lucky Charm (Reduces Bombs) 20 Ⓛ</button>
+      <button id="closeModal">✖ Close</button>
     </div>
   </div>
 
