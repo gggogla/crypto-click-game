@@ -1,45 +1,60 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ka">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Crypto Click Game 7x7</title>
-<link rel="stylesheet" href="style.css">
-
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
-<!-- Telegram Web App -->
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUCHI COIN CLICKER</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Crypto Click Game 💰</h1>
+  <div class="container">
+    <!-- Left panel -->
+    <div class="panel">
+      <div class="title">
+        <div class="logo">LU</div>
+        <div>
+          <h1>LUCHI COIN CLICKER</h1>
+          <p class="sub">დაჭირე მონეტებს, მოიგე ბონუსები და გაზარდე ანგარიში!</p>
+        </div>
+      </div>
 
-  <div id="wallet-container">
-    <div id="wallet">Wallet: 0 LuchiCoin</div>
-    <button id="upgrade-btn">Upgrades ⚡</button>
+      <div class="stats">
+        <div class="stat">
+          <div>Balance</div>
+          <div class="num" id="balance">0 Ⓛ</div>
+        </div>
+        <div class="stat">
+          <div>Clicks</div>
+          <div class="num" id="clicks">0</div>
+        </div>
+        <div class="stat">
+          <div>Bonuses</div>
+          <div class="num" id="bonuses">0</div>
+        </div>
+        <div class="stat">
+          <div>Bombs hit</div>
+          <div class="num" id="bombs">0</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="resetBtn">რესტარტი</button>
+        <button class="btn ghost" id="saveBtn">საიტზე შენახვა</button>
+        <button class="btn" id="toggleSound">🔊 ხმა</button>
+      </div>
+
+      <div class="legend">
+        სიურპრიზები: <strong> Normal +1</strong>, <strong>Bonus +5</strong>, <strong>Rainbow +3</strong>, <strong>Bomb -1</strong>
+      </div>
+    </div>
+
+    <!-- Right game grid -->
+    <div class="game panel">
+      <div class="grid" id="grid">
+        <!-- JS შეავსებს მონეტებს -->
+      </div>
+    </div>
   </div>
-
-  <div id="upgrade-menu">
-    <h3>Upgrades</h3>
-    <button data-upgrade="extraLife">Extra Life (500 LuchiCoin)</button>
-    <button data-upgrade="luckBoost">Luck Boost (800 LuchiCoin)</button>
-    <button data-upgrade="coinMagnet">Coin Magnet (1000 LuchiCoin)</button>
-    <button id="close-upgrade">Close</button>
-  </div>
-
-  <div id="luchi-robot">
-    <img src="assets/luchi_idle.png" alt="Luchi Robot">
-  </div>
-
-  <div id="game-grid"></div>
-
-  <div id="message">Click a circle to reveal crypto!</div>
-  <div id="total">Total Collected: 0</div>
-
-  <h2>Leaderboard 🏆</h2>
-  <div id="leaderboard"></div>
 
   <script src="script.js"></script>
 </body>
